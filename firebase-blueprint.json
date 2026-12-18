@@ -1,0 +1,178 @@
+{
+  "entities": {
+    "Expense": {
+      "title": "Expense",
+      "description": "Registro de gasto individual do Controle de Gastos do Gabriel.",
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "Descrição do gasto",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "amountCents": {
+          "type": "integer",
+          "description": "Valor do gasto em centavos (ex: R$ 12,50 = 1250)"
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "ID da categoria associada",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "description": "Nome da categoria no momento do lançamento",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "date": {
+          "type": "string",
+          "description": "Data do gasto no formato YYYY-MM-DD",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Observação opcional sobre o gasto",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data e hora de criação do registro no servidor"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data e hora da última atualização no servidor"
+        }
+      },
+      "required": [
+        "description",
+        "amountCents",
+        "categoryId",
+        "category",
+        "date",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Categoria dinâmica de gastos gerenciada pelo usuário.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Nome da categoria",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "color": {
+          "type": "string",
+          "description": "Cor hexadecimal da categoria",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação no servidor"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de atualização no servidor"
+        }
+      },
+      "required": ["name", "color", "createdAt", "updatedAt"]
+    },
+    "Item": {
+      "title": "Item",
+      "description": "Item pré-cadastrado para lançamento rápido de gastos.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Nome do item",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "ID da categoria padrão do item",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "description": "Nome da categoria padrão do item",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "defaultAmountCents": {
+          "type": "integer",
+          "description": "Valor padrão opcional em centavos (0 se variável)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação no servidor"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de atualização no servidor"
+        }
+      },
+      "required": [
+        "name",
+        "categoryId",
+        "category",
+        "defaultAmountCents",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MetaSeed": {
+      "title": "MetaSeed",
+      "description": "Controle único de inicialização das categorias padrão.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "Indica se as categorias iniciais já foram criadas"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação"
+        }
+      },
+      "required": ["seeded", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Coleção principal de lançamentos de gastos."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Coleção dinâmica de categorias de gastos."
+    },
+    "/items/{itemId}": {
+      "schema": { "$ref": "#/entities/Item" },
+      "description": "Coleção dinâmica de itens pré-cadastrados para lançamento rápido."
+    },
+    "/meta/{metaId}": {
+      "schema": { "$ref": "#/entities/MetaSeed" },
+      "description": "Documento sentinela para garantir criação única das categorias iniciais."
+    }
+  }
+}

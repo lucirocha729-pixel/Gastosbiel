@@ -1,0 +1,6 @@
+{
+  "name": "CONTROLE DE GASTOS DO GABRIEL",
+  "description": "Aplicativo web simples e rápido para registrar e acompanhar gastos do dia a dia com sincronização via Firebase Cloud Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

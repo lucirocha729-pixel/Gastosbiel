@@ -1,0 +1,152 @@
+rules_version = '2';
+
+// CONTROLE DE GASTOS DO GABRIEL
+// Acesso público de leitura e gravação conforme solicitado explicitamente pelo usuário (sem autenticação),
+// mantendo validação estrita de esquema, tipos, tamanhos e imutabilidade de createdAt.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll([
+        'description',
+        'amountCents',
+        'categoryId',
+        'category',
+        'date',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'description',
+        'amountCents',
+        'categoryId',
+        'category',
+        'date',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.description is string && data.description.size() >= 1 && data.description.size() <= 120
+      && data.amountCents is int && data.amountCents >= 1 && data.amountCents <= 100000000
+      && data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+      && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.notes is string && data.notes.size() <= 300
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'color', 'createdAt', 'updatedAt'])
+      && data.keys().hasOnly(['name', 'color', 'createdAt', 'updatedAt'])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+      && data.color is string && data.color.size() == 7 && data.color.matches('^#[0-9A-Fa-f]{6}$')
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidItem(data) {
+      return data.keys().hasAll([
+        'name',
+        'categoryId',
+        'category',
+        'defaultAmountCents',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name',
+        'categoryId',
+        'category',
+        'defaultAmountCents',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+      && data.defaultAmountCents is int && data.defaultAmountCents >= 0 && data.defaultAmountCents <= 100000000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMeta(data) {
+      return data.keys().hasAll(['seeded', 'createdAt'])
+      && data.keys().hasOnly(['seeded', 'createdAt'])
+      && data.seeded is bool
+      && data.createdAt is timestamp;
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /meta/{metaId} {
+      allow get: if isValidId(metaId);
+      allow create: if isValidId(metaId)
+        && isValidMeta(incoming())
+        && incoming().createdAt == request.time;
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'updatedAt']);
+      allow delete: if isValidId(categoryId);
+    }
+
+    match /items/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId)
+        && isValidItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId)
+        && isValidItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'categoryId', 'category', 'defaultAmountCents', 'updatedAt']);
+      allow delete: if isValidId(itemId);
+    }
+
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId);
+      allow list: if true;
+      allow create: if isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['description', 'amountCents', 'categoryId', 'category', 'date', 'notes', 'updatedAt']);
+      allow delete: if isValidId(expenseId);
+    }
+  }
+}
